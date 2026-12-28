@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <iostream>
 #include "timer.h"
+#include "csv_export.h"
 
 int main() {
     std::cout << "Input desired seconds to wait : ";
@@ -20,4 +21,9 @@ int main() {
               << "start_epoch : " << result.start_epoch() << '\n'
               << "end_epoch   : " << result.end_epoch() << '\n'
               << "duration_ms : " << result.duration_ms() << '\n';
+
+    if (!conetime::append_csv("sessions.csv", result)) {
+        std::cerr << "Could not save the session.\n";
+        return 1;
+    }
 }
