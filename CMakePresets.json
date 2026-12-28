@@ -1,0 +1,26 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "ucrt64",
+      "displayName": "Windows (UCRT64 MinGW GCC)",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build/win-ucrt64",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "C:/msys64/ucrt64/bin/g++.exe",
+        "CMAKE_MAKE_PROGRAM": "C:/msys64/ucrt64/bin/mingw32-make.exe"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "ucrt64",
+      "configurePreset": "ucrt64"
+    } 
+  ]
+}

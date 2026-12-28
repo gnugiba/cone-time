@@ -1,20 +1,23 @@
-#include <conetime.h>
+#include <cstdint>
+#include <iostream>
+#include "timer.h"
 
 int main() {
-	std::cout << "Input desired seconds to wait : ";
-	int sched_time;
-	std::cin >> sched_time;
+    std::cout << "Input desired seconds to wait : ";
 
-	auto time0 = std::chrono::high_resolution_clock::now();
-	std::cout << "Task started... waiting for " << sched_time << " seconds.\n";
+    int sched_time = 0;
+    if (!(std::cin >> sched_time) || sched_time <= 0 || sched_time > 86400) {
+        std::cerr << "Please enter 1 to 86400 seconds.\n";
+        return 1;
+    }
 
-    std::thread thread1([sched_time, time0]() { 
-        helper_check_time(sched_time, time0); 
-    });
-	std::thread thread2([sched_time]() {
-		print_check_time(sched_time); 
-	});
+    std::cout << "Task started... waiting for " << sched_time << " seconds.\n";
 
-	thread1.join();
-	thread2.join();
+    conetime::Timer timer(static_cast<std::uint32_t>(sched_time) * 1000u);
+    const conetime::ConeTime result = timer.run_timer();
+
+    std::cout << "Task finished.\n"
+              << "start_epoch : " << result.start_epoch() << '\n'
+              << "end_epoch   : " << result.end_epoch() << '\n'
+              << "duration_ms : " << result.duration_ms() << '\n';
 }
