@@ -17,6 +17,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/apps)
 set(SOURCES
     src/main.cpp
     src/timer.cpp
+    src/csv_export.cpp
 )
 
 # Build executable
