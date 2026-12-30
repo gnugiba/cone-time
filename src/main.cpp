@@ -9,10 +9,9 @@
 
 namespace {
 
-// Seconds. Short for testing; use 30 * 60, 5 * 60, 10 * 60 later.
-constexpr std::uint32_t kFocus = 10;
-constexpr std::uint32_t kShortBreak = 3;
-constexpr std::uint32_t kLongBreak = 5;
+constexpr std::uint32_t kFocus = 30 * 60;
+constexpr std::uint32_t kShortBreak = 5 * 60;
+constexpr std::uint32_t kLongBreak = 10 * 60;
 
 bool run(conetime::Timer& timer, const char* label, bool is_focus);
 
