@@ -1,47 +1,66 @@
-#include <cstdint>
-#include <iostream>
 #include <chrono>
 #include <conio.h>
+#include <cstdint>
+#include <iostream>
 #include <thread>
-#include "timer.h"
 #include "csv_export.h"
+#include "timer.h"
 
-int main() {
-    std::cout << "Input desired seconds to wait : ";
+namespace {
 
-    int sched_time = 0;
-    if (!(std::cin >> sched_time) || sched_time <= 0 || sched_time > 86400) {
-        std::cerr << "Please enter 1 to 86400 seconds.\n";
-        return 1;
-    }
+// Seconds. Short for testing; use 30 * 60, 5 * 60, 10 * 60 later.
+constexpr std::uint32_t kFocus = 10;
+constexpr std::uint32_t kShortBreak = 3;
+constexpr std::uint32_t kLongBreak = 5;
 
-    std::cout << "Task started... waiting for " << sched_time << " seconds.\n";
-
-    conetime::Timer timer(static_cast<std::uint32_t>(sched_time) * 1000u);
-	std::cout << "Press R to reset, Q to quit.\n";
+// Returns false if the user quits
+bool run(conetime::Timer& timer, const char* label, bool is_focus) {
     timer.start();
-
     while (!timer.finished()) {
         if (_kbhit()) {
             const int key = _getch();
-            if (key == 'r' || key == 'R') timer.start();
-            if (key == 'q' || key == 'Q') return 0;  // not saved
+            if (key == 'q' || key == 'Q') return false;
+            if (key == 'r' || key == 'R') {
+                if (!is_focus) break;  // R skips a break
+                timer.start();         // R restarts focus
+            }
         }
-        std::cout << "\rTime left: " << (timer.remaining_ms() + 999) / 1000
+        std::cout << '\r' << label << ": " << (timer.remaining_ms() + 999) / 1000
                   << " s   " << std::flush;
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     std::cout << '\n';
+    return true;
+}
 
-    const conetime::ConeTime result = timer.result();
+void save(const char* path, const conetime::ConeTime& record) {
+    if (!conetime::append_csv(path, record)) {
+        std::cerr << "Could not save to " << path << '\n';
+    }
+}
 
-    std::cout << "Task finished.\n"
-              << "start_epoch : " << result.start_epoch() << '\n'
-              << "end_epoch   : " << result.end_epoch() << '\n'
-              << "duration_ms : " << result.duration_ms() << '\n';
+}
 
-    if (!conetime::append_csv("sessions.csv", result)) {
-        std::cerr << "Could not save the session.\n";
-        return 1;
+int main() {
+    while (true) {
+        std::cout << "Sessions today: " << conetime::count_today("sessions.csv")
+                  << "\nBreaks today:   " << conetime::count_today("breaks.csv")
+                  << "\nEnter to focus, Q to quit\n";
+
+        int key = 0;
+        do {
+            key = _getch();
+        } while (key != '\r' && key != 'q' && key != 'Q');
+        if (key != '\r') break;
+
+        conetime::Timer focus(kFocus * 1000);
+        if (!run(focus, "Focus", true)) break;
+        save("sessions.csv", focus.result());
+
+        const int done = conetime::count_today("sessions.csv");
+        const bool is_long = done > 0 && done % 4 == 0;
+        conetime::Timer rest((is_long ? kLongBreak : kShortBreak) * 1000);
+        if (!run(rest, "Break", false)) break;
+        if (rest.finished()) save("breaks.csv", rest.result());
     }
 }
