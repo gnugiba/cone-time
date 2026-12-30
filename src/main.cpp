@@ -1,5 +1,8 @@
 #include <cstdint>
 #include <iostream>
+#include <chrono>
+#include <conio.h>
+#include <thread>
 #include "timer.h"
 #include "csv_export.h"
 
@@ -15,7 +18,22 @@ int main() {
     std::cout << "Task started... waiting for " << sched_time << " seconds.\n";
 
     conetime::Timer timer(static_cast<std::uint32_t>(sched_time) * 1000u);
-    const conetime::ConeTime result = timer.run_timer();
+	std::cout << "Press R to reset, Q to quit.\n";
+    timer.start();
+
+    while (!timer.finished()) {
+        if (_kbhit()) {
+            const int key = _getch();
+            if (key == 'r' || key == 'R') timer.start();
+            if (key == 'q' || key == 'Q') return 0;  // not saved
+        }
+        std::cout << "\rTime left: " << (timer.remaining_ms() + 999) / 1000
+                  << " s   " << std::flush;
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    std::cout << '\n';
+
+    const conetime::ConeTime result = timer.result();
 
     std::cout << "Task finished.\n"
               << "start_epoch : " << result.start_epoch() << '\n'

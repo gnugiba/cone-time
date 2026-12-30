@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include "conetime.h"
 
@@ -8,13 +9,18 @@ namespace conetime {
 class Timer {
 public:
     explicit Timer(std::uint32_t target_duration_ms);
-    ConeTime run_timer();
 
-    [[nodiscard]] std::uint32_t target_duration_ms() const { return target_duration_ms_; }
-    void set_target_duration_ms(std::uint32_t duration) { target_duration_ms_ = duration; }
+    void start();  // call before the other functions; call again to reset
+    [[nodiscard]] std::uint32_t remaining_ms() const;
+    [[nodiscard]] bool finished() const { return remaining_ms() == 0; }
+    [[nodiscard]] ConeTime result() const;
 
 private:
+    [[nodiscard]] std::uint32_t elapsed_ms() const;
+
     std::uint32_t target_duration_ms_;
+    std::chrono::steady_clock::time_point begin_{};
+    std::int64_t start_epoch_{0};
 };
 
 }
