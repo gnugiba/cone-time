@@ -13,6 +13,12 @@ constexpr std::uint32_t kFocus = 10;
 constexpr std::uint32_t kShortBreak = 3;
 constexpr std::uint32_t kLongBreak = 5;
 
+void save(const char* path, const conetime::ConeTime& record) {
+	if (!conetime::append_csv(path, record)) {
+		std::cerr << "Could not save to " << path << '\n';
+	}
+}
+
 // Returns false if the user quits
 bool run(conetime::Timer& timer, const char* label, bool is_focus) {
     timer.start();
@@ -24,6 +30,25 @@ bool run(conetime::Timer& timer, const char* label, bool is_focus) {
                 if (!is_focus) break;  // R skips a break
                 timer.start();         // R restarts focus
             }
+			const bool wants_short = key == 'b' || key == 'B';
+            const bool wants_long = key == 'l' || key == 'L';
+            if (is_focus && (wants_short || wants_long)) {
+                timer.pause();
+                std::cout << '\n';
+                conetime::Timer rest((wants_long ? kLongBreak : kShortBreak) * 1000);
+                if (!run(rest, "Break", false)) return false;
+                if (rest.finished()) save("breaks.csv", rest.result());
+
+                std::cout << "C to continue, R to reset\n";
+                int choice = 0;
+				do {
+                    choice = _getch();
+                    if (choice == 'q' || choice == 'Q') return false;
+                } while (choice != 'c' && choice != 'C' && choice != 'r' && choice != 'R');
+
+                if (choice == 'r' || choice == 'R') timer.start();
+                else timer.resume();
+            }
         }
         std::cout << '\r' << label << ": " << (timer.remaining_ms() + 999) / 1000
                   << " s   " << std::flush;
@@ -33,11 +58,6 @@ bool run(conetime::Timer& timer, const char* label, bool is_focus) {
     return true;
 }
 
-void save(const char* path, const conetime::ConeTime& record) {
-    if (!conetime::append_csv(path, record)) {
-        std::cerr << "Could not save to " << path << '\n';
-    }
-}
 
 }
 

@@ -14,13 +14,28 @@ Timer::Timer(std::uint32_t target_duration_ms)
 
 void Timer::start() {
     start_epoch_ = epoch_now();
+    banked_ = std::chrono::milliseconds{0};
     begin_ = std::chrono::steady_clock::now();
+    running_ = true;
+}
+
+void Timer::pause() {
+    if (!running_) return;
+    banked_ = std::chrono::milliseconds{elapsed_ms()};
+    running_ = false;
+}
+
+void Timer::resume() {
+    if (running_) return;
+    begin_ = std::chrono::steady_clock::now();
+    running_ = true;
 }
 
 std::uint32_t Timer::elapsed_ms() const {
     using namespace std::chrono;
-    const auto elapsed = duration_cast<milliseconds>(steady_clock::now() - begin_);
-    return static_cast<std::uint32_t>(elapsed.count());
+    auto total = banked_;
+    if (running_) total += duration_cast<milliseconds>(steady_clock::now() - begin_);
+    return static_cast<std::uint32_t>(total.count());
 }
 
 std::uint32_t Timer::remaining_ms() const {
